@@ -1,0 +1,7 @@
+{
+  "name": "Dopamine Flow",
+  "description": "A conversational task manager designed for ADHD brains. Simply speak your to-do list, and our AI will organize and prioritize it based on 'dopamine charging' to help you build momentum and conquer your day.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
