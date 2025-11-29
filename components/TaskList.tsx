@@ -7,9 +7,10 @@ interface TaskListProps {
     tasks: Task[];
     onToggle: (id: string) => void;
     onResearch: (taskTitle: string) => void;
+    onUpdate: (id: string, updates: Partial<Task>) => void;
 }
 
-export const TaskList: React.FC<TaskListProps> = ({ tasks, onToggle, onResearch }) => {
+export const TaskList: React.FC<TaskListProps> = ({ tasks, onToggle, onResearch, onUpdate }) => {
     if (tasks.length === 0) {
         return null; // The StatusDisplay component handles the empty state message
     }
@@ -22,6 +23,7 @@ export const TaskList: React.FC<TaskListProps> = ({ tasks, onToggle, onResearch 
                     task={task} 
                     onToggle={onToggle} 
                     onResearch={onResearch}
+                    onUpdate={onUpdate}
                     index={index}
                 />
             ))}

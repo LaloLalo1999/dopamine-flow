@@ -1,4 +1,3 @@
-
 import { GoogleGenAI, Type } from "@google/genai";
 import { Task } from "../types";
 
@@ -29,7 +28,7 @@ const taskGenerationSchema = {
 export const generateTasks = async (transcript: string): Promise<Task[]> => {
     try {
         const response = await ai.models.generateContent({
-            model: "gemini-2.5-pro",
+            model: "gemini-3-pro-preview",
             contents: `Here is a raw transcript of someone's thoughts and to-do list: "${transcript}". Please analyze it, identify all distinct tasks, and rephrase them into clear, actionable items. For each task, assign a 'dopamineCharge' score from 1 to 5. A score of 5 means the task is highly stimulating, quick, or enjoyable (e.g., 'Quickly reply to Sarah's funny text'). A score of 1 is for tasks that are difficult, tedious, or have delayed gratification (e.g., 'Start the 10-page report'). Prioritize the final list to help someone with ADHD build momentum: start with a few high-dopamine tasks, then mix in lower-dopamine ones. Ensure every task has a unique ID.`,
             config: {
                 thinkingConfig: { thinkingBudget: 32768 },

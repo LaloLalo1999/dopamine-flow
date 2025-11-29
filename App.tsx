@@ -1,6 +1,5 @@
-
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { GoogleGenAI, LiveSession, LiveServerMessage } from '@google/genai';
+import { GoogleGenAI, LiveServerMessage, Modality } from '@google/genai';
 import { Task } from './types';
 import { generateTasks, getResearchInfo } from './services/geminiService';
 import { encode, decode, decodeAudioData } from './utils/audioUtils';
@@ -19,7 +18,7 @@ const App: React.FC = () => {
     const [isResearching, setIsResearching] = useState<boolean>(false);
     
     const userTranscriptRef = useRef<string>('');
-    const sessionPromiseRef = useRef<Promise<LiveSession> | null>(null);
+    const sessionPromiseRef = useRef<Promise<any> | null>(null);
     const audioContextRef = useRef<AudioContext | null>(null);
     const streamRef = useRef<MediaStream | null>(null);
     const scriptProcessorRef = useRef<ScriptProcessorNode | null>(null);
@@ -112,7 +111,7 @@ const App: React.FC = () => {
                     },
                 },
                 config: {
-                    responseModalities: ['AUDIO'],
+                    responseModalities: [Modality.AUDIO],
                     inputAudioTranscription: {},
                     speechConfig: {
                         voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Zephyr' } },
@@ -161,6 +160,14 @@ const App: React.FC = () => {
         );
     };
 
+    const updateTask = (id: string, updates: Partial<Task>) => {
+        setTasks(currentTasks =>
+            currentTasks.map(task =>
+                task.id === id ? { ...task, ...updates } : task
+            )
+        );
+    };
+
     const handleResearch = useCallback(async (taskTitle: string) => {
         setIsResearching(true);
         setResearchResult({ title: `Researching: ${taskTitle}`, content: 'Fetching the latest info...', sources: [] });
@@ -188,7 +195,7 @@ const App: React.FC = () => {
                 <StatusDisplay message={statusMessage} isProcessing={isProcessing} />
                 
                 <div className="flex-grow w-full max-w-2xl mx-auto mt-6">
-                    <TaskList tasks={tasks} onToggle={toggleTask} onResearch={handleResearch} />
+                    <TaskList tasks={tasks} onToggle={toggleTask} onResearch={handleResearch} onUpdate={updateTask} />
                 </div>
 
                 {tasks.length > 0 && !isListening && (
