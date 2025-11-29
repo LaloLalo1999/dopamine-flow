@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { GoogleGenAI, LiveServerMessage, Modality } from '@google/genai';
 import { Task } from './types';
@@ -8,6 +9,8 @@ import { TaskList } from './components/TaskList';
 import { MicrophoneButton } from './components/MicrophoneButton';
 import { StatusDisplay } from './components/StatusDisplay';
 import { ResearchModal } from './components/ResearchModal';
+import { BrainDumpInput } from './components/BrainDumpInput';
+import { AddTaskInput } from './components/AddTaskInput';
 
 const App: React.FC = () => {
     const [tasks, setTasks] = useState<Task[]>([]);
@@ -24,13 +27,33 @@ const App: React.FC = () => {
     const scriptProcessorRef = useRef<ScriptProcessorNode | null>(null);
     const mediaStreamSourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
 
+    const processTranscript = async (transcript: string) => {
+        if (!transcript.trim()) {
+            setStatusMessage('I didn\'t catch anything. Press the mic to try again or type your list.');
+            return;
+        }
+
+        setIsProcessing(true);
+        setStatusMessage('Organizing your thoughts...');
+
+        try {
+            const generatedTasks = await generateTasks(transcript);
+            setTasks(generatedTasks);
+            setStatusMessage("Here's your action plan! Let's get started.");
+        } catch (error) {
+            console.error("Error generating tasks:", error);
+            setStatusMessage('Sorry, I had trouble understanding. Could you try again?');
+        } finally {
+            setIsProcessing(false);
+        }
+    };
+
     const stopListening = useCallback(async () => {
         if (!isListening) return;
 
         setIsListening(false);
-        setStatusMessage('Great! Organizing your thoughts...');
-        setIsProcessing(true);
-
+        setStatusMessage('Great! Processing...');
+        
         if (sessionPromiseRef.current) {
             const session = await sessionPromiseRef.current;
             session.close();
@@ -54,21 +77,8 @@ const App: React.FC = () => {
            audioContextRef.current = null;
         }
 
-        if (userTranscriptRef.current.trim().length > 0) {
-            try {
-                const generatedTasks = await generateTasks(userTranscriptRef.current);
-                setTasks(generatedTasks);
-                setStatusMessage("Here's your action plan! Let's get started.");
-            } catch (error) {
-                console.error("Error generating tasks:", error);
-                setStatusMessage('Sorry, I had trouble understanding. Could you try again?');
-            }
-        } else {
-            setStatusMessage('I didn\'t catch anything. Press the mic to try again.');
-        }
-        
+        await processTranscript(userTranscriptRef.current);
         userTranscriptRef.current = '';
-        setIsProcessing(false);
     }, [isListening]);
 
 
@@ -168,6 +178,16 @@ const App: React.FC = () => {
         );
     };
 
+    const handleAddTask = (name: string) => {
+        const newTask: Task = {
+            id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 15),
+            name: name,
+            dopamineCharge: 3, // Default mid-level charge
+            completed: false
+        };
+        setTasks(prev => [newTask, ...prev]);
+    };
+
     const handleResearch = useCallback(async (taskTitle: string) => {
         setIsResearching(true);
         setResearchResult({ title: `Researching: ${taskTitle}`, content: 'Fetching the latest info...', sources: [] });
@@ -194,9 +214,18 @@ const App: React.FC = () => {
             <main className="flex-grow container mx-auto p-4 flex flex-col">
                 <StatusDisplay message={statusMessage} isProcessing={isProcessing} />
                 
-                <div className="flex-grow w-full max-w-2xl mx-auto mt-6">
-                    <TaskList tasks={tasks} onToggle={toggleTask} onResearch={handleResearch} onUpdate={updateTask} />
-                </div>
+                {/* Initial Brain Dump Input */}
+                {!isListening && tasks.length === 0 && (
+                    <BrainDumpInput onProcess={processTranscript} isProcessing={isProcessing} />
+                )}
+
+                {/* Active Task List with Add Input */}
+                {tasks.length > 0 && (
+                    <div className="flex-grow w-full max-w-2xl mx-auto mt-6">
+                        <AddTaskInput onAdd={handleAddTask} />
+                        <TaskList tasks={tasks} onToggle={toggleTask} onResearch={handleResearch} onUpdate={updateTask} />
+                    </div>
+                )}
 
                 {tasks.length > 0 && !isListening && (
                      <div className="w-full max-w-2xl mx-auto flex justify-center mt-4">

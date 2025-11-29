@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Task } from '../types';
 import { BoltIcon } from './icons/BoltIcon';
 import { SearchIcon } from './icons/SearchIcon';
@@ -37,6 +37,17 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, onToggle, onResearch, 
     const [isEditing, setIsEditing] = useState(false);
     const [editedName, setEditedName] = useState(task.name);
     const [editedCharge, setEditedCharge] = useState(task.dopamineCharge);
+    
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    // Auto-focus and place cursor at the end when entering edit mode
+    useEffect(() => {
+        if (isEditing && inputRef.current) {
+            inputRef.current.focus();
+            const length = inputRef.current.value.length;
+            inputRef.current.setSelectionRange(length, length);
+        }
+    }, [isEditing]);
 
     const handleSave = () => {
         if (editedName.trim()) {
@@ -75,12 +86,12 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, onToggle, onResearch, 
             <div className="flex-grow">
                 {isEditing ? (
                     <input
+                        ref={inputRef}
                         type="text"
                         value={editedName}
                         onChange={(e) => setEditedName(e.target.value)}
                         onKeyDown={handleKeyDown}
                         className="w-full bg-slate-700 text-slate-100 border border-slate-600 rounded px-2 py-1 focus:outline-none focus:border-sky-500 mb-2"
-                        autoFocus
                     />
                 ) : (
                     <p className={`text-lg transition-colors ${task.completed ? 'line-through text-slate-500' : 'text-slate-100'}`}>
@@ -107,6 +118,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, onToggle, onResearch, 
                             onClick={handleSave}
                             className="p-2 rounded-full bg-green-900/50 hover:bg-green-700 text-green-400 transition-colors"
                             aria-label="Save changes"
+                            title="Save changes"
                         >
                             <CheckIcon className="w-5 h-5" />
                         </button>
@@ -114,6 +126,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, onToggle, onResearch, 
                             onClick={handleCancel}
                             className="p-2 rounded-full bg-red-900/50 hover:bg-red-700 text-red-400 transition-colors"
                             aria-label="Cancel editing"
+                            title="Cancel editing"
                         >
                             <XMarkIcon className="w-5 h-5" />
                         </button>
@@ -124,6 +137,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, onToggle, onResearch, 
                             onClick={() => setIsEditing(true)}
                             className="p-2 rounded-full hover:bg-slate-700 text-slate-400 hover:text-sky-400 transition-colors"
                             aria-label={`Edit ${task.name}`}
+                            title="Edit task"
                         >
                             <PencilIcon className="w-5 h-5" />
                         </button>
@@ -131,6 +145,7 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, onToggle, onResearch, 
                             onClick={() => onResearch(task.name)}
                             className="p-2 rounded-full hover:bg-slate-700 text-slate-400 hover:text-sky-400 transition-colors"
                             aria-label={`Research ${task.name}`}
+                            title="Research this topic"
                         >
                             <SearchIcon className="w-5 h-5" />
                         </button>
