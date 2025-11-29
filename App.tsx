@@ -11,6 +11,7 @@ import { StatusDisplay } from './components/StatusDisplay';
 import { ResearchModal } from './components/ResearchModal';
 import { BrainDumpInput } from './components/BrainDumpInput';
 import { AddTaskInput } from './components/AddTaskInput';
+import { AgentChat } from './components/AgentChat';
 
 const App: React.FC = () => {
     const [tasks, setTasks] = useState<Task[]>([]);
@@ -38,7 +39,7 @@ const App: React.FC = () => {
 
         try {
             const generatedTasks = await generateTasks(transcript);
-            setTasks(generatedTasks);
+            setTasks(prev => [...prev, ...generatedTasks]); // Append to existing
             setStatusMessage("Here's your action plan! Let's get started.");
         } catch (error) {
             console.error("Error generating tasks:", error);
@@ -85,7 +86,6 @@ const App: React.FC = () => {
     const startListening = useCallback(async () => {
         if (isListening) return;
 
-        setTasks([]);
         setIsListening(true);
         setStatusMessage('Listening... Tell me everything on your mind.');
         
@@ -183,7 +183,9 @@ const App: React.FC = () => {
             id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 15),
             name: name,
             dopamineCharge: 3, // Default mid-level charge
-            completed: false
+            completed: false,
+            tags: [],
+            subtasks: []
         };
         setTasks(prev => [newTask, ...prev]);
     };
@@ -209,7 +211,7 @@ const App: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col font-sans">
+        <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col font-sans relative">
             <Header />
             <main className="flex-grow container mx-auto p-4 flex flex-col">
                 <StatusDisplay message={statusMessage} isProcessing={isProcessing} />
@@ -221,14 +223,14 @@ const App: React.FC = () => {
 
                 {/* Active Task List with Add Input */}
                 {tasks.length > 0 && (
-                    <div className="flex-grow w-full max-w-2xl mx-auto mt-6">
+                    <div className="flex-grow w-full max-w-2xl mx-auto mt-6 pb-24">
                         <AddTaskInput onAdd={handleAddTask} />
                         <TaskList tasks={tasks} onToggle={toggleTask} onResearch={handleResearch} onUpdate={updateTask} />
                     </div>
                 )}
 
                 {tasks.length > 0 && !isListening && (
-                     <div className="w-full max-w-2xl mx-auto flex justify-center mt-4">
+                     <div className="w-full max-w-2xl mx-auto flex justify-center mt-4 mb-24">
                         <button 
                             onClick={handleClear}
                             className="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-full transition-colors duration-200"
@@ -238,7 +240,11 @@ const App: React.FC = () => {
                     </div>
                 )}
             </main>
-            <footer className="sticky bottom-0 bg-slate-900/80 backdrop-blur-sm p-4">
+            
+            {/* AI Agent Chat */}
+            <AgentChat tasks={tasks} setTasks={setTasks} />
+
+            <footer className="sticky bottom-0 bg-slate-900/80 backdrop-blur-sm p-4 z-10">
                 <div className="flex justify-center items-center">
                     <MicrophoneButton 
                         isListening={isListening} 
